@@ -7,9 +7,15 @@ on:
 permissions:
   contents: read
   actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -25,6 +31,7 @@ jobs:
 
   deploy-production:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     needs: test
 

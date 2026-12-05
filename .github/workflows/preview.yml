@@ -3,7 +3,7 @@ name: Deploy to Preview
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
     inputs:
       pull_request_number:
@@ -18,6 +18,10 @@ concurrency:
 jobs:
   test-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      DEPLOY_PREVIEW: ${{ github.event_name == 'workflow_dispatch' || !startsWith(github.head_ref, 'renovate/') || contains(github.event.pull_request.labels.*.name, 'preview') }}
     # PRがオープン状態の場合のみ実行（マージ後のrebaseによる再デプロイを防止）
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.state == 'open'
     permissions:
@@ -38,15 +42,17 @@ jobs:
       - name: Test and Build
         uses: ./.github/actions/test-and-build
         with:
-          run-e2e: "true"
+          run-e2e: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'e2e') }}
 
       - name: Load development secrets
+        if: env.DEPLOY_PREVIEW == 'true'
         id: load-secrets
         uses: ./.github/actions/load-1password-secrets
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
 
       - name: Prepare Preview Deploy
+        if: env.DEPLOY_PREVIEW == 'true'
         id: prepare
         uses: harunonsystem/cf-workers-actions/prepare-preview-deploy@f29f77857d34d2c25e098f59af5bb6b86f0efab3 # v1.3.2
         with:
@@ -55,6 +61,7 @@ jobs:
           environment: 'preview'
 
       - name: Deploy with Wrangler
+        if: env.DEPLOY_PREVIEW == 'true'
         id: deploy
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
@@ -63,6 +70,7 @@ jobs:
           command: deploy --env preview
 
       - name: Comment PR
+        if: env.DEPLOY_PREVIEW == 'true'
         uses: harunonsystem/cf-workers-actions/pr-comment@f29f77857d34d2c25e098f59af5bb6b86f0efab3 # v1.3.2
         with:
           deployment-url: ${{ steps.prepare.outputs.deployment-url }}
