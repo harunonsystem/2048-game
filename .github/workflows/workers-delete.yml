@@ -26,7 +26,9 @@ jobs:
   pr-cleanup:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'pull_request' &&
+      (!startsWith(github.event.pull_request.head.ref, 'renovate/') || contains(github.event.pull_request.labels.*.name, 'preview'))
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
