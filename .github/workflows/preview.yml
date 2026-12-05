@@ -56,9 +56,9 @@ jobs:
         id: preview
         run: |
           set -o pipefail
-          output="$(npx wrangler preview --name "pr-${PR_NUMBER}" --json)"
-          printf '%s\n' "$output"
-          preview_url="$(printf '%s' "$output" | jq -er '.preview.urls[0]')"
+          output_file="$RUNNER_TEMP/wrangler-output.ndjson"
+          WRANGLER_OUTPUT_FILE_PATH="$output_file" npx wrangler preview --name "pr-${PR_NUMBER}" --json
+          preview_url="$(jq -er 'select(.type == "preview") | .preview_urls[0] // .deployment_urls[0] // error("no url in preview output")' "$output_file" | tail -n 1)"
           echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
         env:
           CLOUDFLARE_API_TOKEN: ${{ steps.load-secrets.outputs.CLOUDFLARE_API_TOKEN }}
@@ -73,7 +73,7 @@ jobs:
 
           **Preview URL:** ${{ steps.preview.outputs.preview_url }}
 
-          This preview is a Cloudflare Worker Preview named `pr-${PR_NUMBER}` and is updated when this PR changes.
+          This preview is a Cloudflare Worker Preview named `pr-${{ github.event.pull_request.number || inputs.pull_request_number }}` and is updated when this PR changes.
           EOF
           comments_json="$(gh api "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments?per_page=100")"
           comment_id="$(printf '%s' "$comments_json" | jq -r '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("🚀 Preview Deployment"))) | .id' | head -n 1)"
