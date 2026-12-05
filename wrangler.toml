@@ -13,11 +13,8 @@ binding = "ASSETS"
 NODE_VERSION = "24"
 ENVIRONMENT = "production"
 
-# Preview environment for PR deployments
-[env.preview]
-# name will be set dynamically by CI/CD pipeline
-
-[env.preview.vars]
+# Preview settings used by `wrangler preview`
+[previews.vars]
 NODE_VERSION = "24"
 ENVIRONMENT = "preview"
 
