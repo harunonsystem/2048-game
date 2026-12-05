@@ -15,9 +15,17 @@ on:
         description: 'Specific worker names to delete (comma-separated)'
         required: false
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   pr-cleanup:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.event_name == 'pull_request'
     steps:
       - name: Checkout
@@ -39,6 +47,7 @@ jobs:
 
   manual-cleanup:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.event_name == 'workflow_dispatch'
     steps:
       - name: Checkout
