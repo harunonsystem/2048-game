@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@vitest/ui": "5.1.2",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
@@ -36,6 +36,6 @@
     "wrangler": "^4.160.1"
   },
   "optionalDependencies": {
-    "@rollup/rollup-darwin-arm64": "4.68.8"
+    "@rollup/rollup-darwin-arm64": "4.68.9"
   }
 }
