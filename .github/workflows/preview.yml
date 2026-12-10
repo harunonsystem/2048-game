@@ -75,8 +75,7 @@ jobs:
 
           This preview is a Cloudflare Worker Preview named `pr-${{ github.event.pull_request.number || inputs.pull_request_number }}` and is updated when this PR changes.
           EOF
-          comments_json="$(gh api "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments?per_page=100")"
-          comment_id="$(printf '%s' "$comments_json" | jq -r '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("🚀 Preview Deployment"))) | .id' | head -n 1)"
+          comment_id="$(gh api --paginate "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("🚀 Preview Deployment"))) | .id' | head -n 1)"
           if [ -n "$comment_id" ]; then
             jq -n --rawfile body "$RUNNER_TEMP/preview-comment.md" '{body: $body}' | gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$comment_id" --input - >/dev/null
           else

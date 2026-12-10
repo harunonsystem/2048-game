@@ -29,12 +29,22 @@ jobs:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
 
       - name: Delete PR Preview
-        run: npx --yes wrangler@4.168.0 preview delete --name "pr-${{ github.event.pull_request.number }}" --skip-confirmation
+        run: |
+          if output="$(npx --yes wrangler@4.168.0 preview delete --name "pr-${{ github.event.pull_request.number }}" --skip-confirmation 2>&1)"; then
+            printf '%s\n' "$output"
+          elif printf '%s' "$output" | grep -q 'code: 10025'; then
+            printf '%s\n' "$output"
+            echo "Preview not found; skipping"
+          else
+            printf '%s\n' "$output"
+            exit 1
+          fi
         env:
           CLOUDFLARE_API_TOKEN: ${{ steps.load-secrets.outputs.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.load-secrets.outputs.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Delete legacy PR Worker
+        if: ${{ !cancelled() }}
         run: |
           status="$(curl -sS -o "$RUNNER_TEMP/delete-response.json" -w '%{http_code}' \
             -X DELETE "https://api.cloudflare.com/client/v4/accounts/${{ steps.load-secrets.outputs.CLOUDFLARE_ACCOUNT_ID }}/workers/scripts/2048-game-pr-${{ github.event.pull_request.number }}" \
