@@ -1,19 +1,8 @@
-name: Delete Cloudflare Workers
+name: Delete Cloudflare Worker Preview
 
 on:
   pull_request:
     types: [closed]
-  workflow_dispatch:
-    inputs:
-      worker_prefix:
-        description: 'Worker prefix to delete (e.g., "2048-game-pr-")'
-        required: false
-      worker_numbers:
-        description: 'Worker numbers to delete (comma-separated, e.g., "123,456")'
-        required: false
-      worker_names:
-        description: 'Specific worker names to delete (comma-separated)'
-        required: false
 
 permissions:
   contents: read
@@ -39,34 +28,34 @@ jobs:
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
 
-      - name: Cleanup PR Worker
-        uses: harunonsystem/cf-workers-actions/cleanup@f29f77857d34d2c25e098f59af5bb6b86f0efab3 # v1.3.2
-        with:
-          worker-names: '2048-game-pr-${{ github.event.pull_request.number }}'
-          cloudflare-api-token: ${{ steps.load-secrets.outputs.CLOUDFLARE_API_TOKEN }}
-          cloudflare-account-id: ${{ steps.load-secrets.outputs.CLOUDFLARE_ACCOUNT_ID }}
-          dry-run: false
-
-  manual-cleanup:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    if: github.event_name == 'workflow_dispatch'
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Load secrets
-        id: load-secrets
-        uses: ./.github/actions/load-1password-secrets
+      - name: Delete PR Preview
+        run: |
+          if output="$(npx --yes wrangler@4.168.0 preview delete --name "pr-${{ github.event.pull_request.number }}" --skip-confirmation 2>&1)"; then
+            printf '%s\n' "$output"
+          elif grep -q 'code: 10025' <<< "$output"; then
+            printf '%s\n' "$output"
+            echo "Preview not found; skipping"
+          else
+            printf '%s\n' "$output"
+            exit 1
+          fi
         env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.load-secrets.outputs.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.load-secrets.outputs.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Cleanup Workers
-        uses: harunonsystem/cf-workers-actions/cleanup@f29f77857d34d2c25e098f59af5bb6b86f0efab3 # v1.3.2
-        with:
-          worker-prefix: ${{ github.event.inputs.worker_prefix }}
-          worker-numbers: ${{ github.event.inputs.worker_numbers }}
-          worker-names: ${{ github.event.inputs.worker_names }}
-          cloudflare-api-token: ${{ steps.load-secrets.outputs.CLOUDFLARE_API_TOKEN }}
-          cloudflare-account-id: ${{ steps.load-secrets.outputs.CLOUDFLARE_ACCOUNT_ID }}
-          dry-run: false
+      - name: Delete legacy PR Worker
+        if: ${{ !cancelled() }}
+        run: |
+          status="$(curl -sS -o "$RUNNER_TEMP/delete-response.json" -w '%{http_code}' \
+            -X DELETE "https://api.cloudflare.com/client/v4/accounts/${{ steps.load-secrets.outputs.CLOUDFLARE_ACCOUNT_ID }}/workers/scripts/2048-game-pr-${{ github.event.pull_request.number }}" \
+            -H "Authorization: Bearer ${{ steps.load-secrets.outputs.CLOUDFLARE_API_TOKEN }}")"
+          case "$status" in
+            2* | 404)
+              echo "legacy worker delete status: $status"
+              ;;
+            *)
+              cat "$RUNNER_TEMP/delete-response.json"
+              echo "Failed to delete legacy PR worker (HTTP $status)"
+              exit 1
+              ;;
+          esac
