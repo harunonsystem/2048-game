@@ -32,7 +32,7 @@ jobs:
         run: |
           if output="$(npx --yes wrangler@4.168.0 preview delete --name "pr-${{ github.event.pull_request.number }}" --skip-confirmation 2>&1)"; then
             printf '%s\n' "$output"
-          elif printf '%s' "$output" | grep -q 'code: 10025'; then
+          elif grep -q 'code: 10025' <<< "$output"; then
             printf '%s\n' "$output"
             echo "Preview not found; skipping"
           else
