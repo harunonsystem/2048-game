@@ -1,31 +1,20 @@
 name: "Test and Build"
-description: "Run TypeScript checks, tests, and build the project"
+description: "Run workflow checks, TypeScript checks, tests, and build the project"
 
 inputs:
-  skip-tests:
-    description: "Skip running tests (useful for deploy-only jobs)"
-    required: false
-    default: "false"
   run-e2e:
     description: "Run E2E tests with Playwright"
     required: false
     default: "false"
 
-outputs:
-  build-success:
-    description: "Whether build was successful"
-    value: ${{ steps.build.outcome }}
-
 runs:
   using: "composite"
   steps:
     - name: Lint GitHub Actions workflows
-      if: inputs.skip-tests != 'true'
       shell: bash
       run: mise run lint:actions
 
     - name: Verify GitHub Actions lockfile and provenance
-      if: inputs.skip-tests != 'true'
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
@@ -38,21 +27,12 @@ runs:
       run: pnpm typecheck
 
     - name: Run tests
-      if: inputs.skip-tests != 'true'
       shell: bash
       run: pnpm test:run
 
     - name: Build project
-      id: build
       shell: bash
       run: pnpm build
-
-    - name: Validate Cloudflare deploy config
-      if: inputs.skip-tests != 'true'
-      shell: bash
-      env:
-        CF_SEND_TELEMETRY: "false"
-      run: mise run deploy:check
 
     - name: Cache Playwright browsers
       if: inputs.run-e2e == 'true'
