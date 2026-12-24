@@ -13,9 +13,6 @@ export default defineConfig({
   server: {
     open: true,
   },
-  optimizeDeps: {
-    exclude: ["@rollup/rollup-linux-x64-gnu", "@rollup/rollup-linux-x64-musl"],
-  },
   test: {
     environment: "jsdom",
     globals: true,
