@@ -3,7 +3,7 @@
  * Tests for development-only debug controls and game manipulation
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DebugManager } from "../src/debug";
 import type { DebugGame, GameMode, TileData } from "../src/types";
 
@@ -43,79 +43,14 @@ class MockGame2048 implements DebugGame {
     }
   }
 
-  public async checkGameState(): Promise<void> {
+  public checkGameState(): void {
     // Mock game state checking
     console.log("Game state checked");
   }
 }
 
-// Mock DebugManager that allows us to control production environment
-class TestDebugManager extends DebugManager {
-  private isProd: boolean = false;
-
-  public setProdMode(isProd: boolean): void {
-    this.isProd = isProd;
-  }
-
-  public setupDebugControls(): void {
-    // Use our controlled production flag instead of import.meta.env.PROD
-    if (this.isProd) {
-      return;
-    }
-
-    // Create debug panel dynamically (copied from original)
-    this.createDebugPanel();
-  }
-
-  protected createDebugPanel(): void {
-    // Create debug panel element
-    const debugPanel = document.createElement("div");
-    debugPanel.id = "debug-panel";
-    debugPanel.className = "debug-panel";
-
-    debugPanel.innerHTML = `
-      <h3>🐛 Debug Controls</h3>
-      <div class="debug-buttons">
-        <button id="debug-gameover" class="debug-btn">Game Over</button>
-        <button id="debug-win-2048" class="debug-btn">Win 2048</button>
-        <button id="debug-win-4096" class="debug-btn">Win 4096</button>
-        <button id="debug-fill-board" class="debug-btn">Fill Board</button>
-        <button id="debug-add-2048" class="debug-btn">Add 2048 Tile</button>
-      </div>
-    `;
-
-    // Append to body
-    document.body.appendChild(debugPanel);
-
-    // Setup event listeners for debug buttons
-    document.getElementById("debug-gameover")?.addEventListener("click", () => {
-      this["debugTriggerGameOver"]();
-    });
-
-    document.getElementById("debug-win-2048")?.addEventListener("click", () => {
-      this["debugTriggerWin"](2048);
-    });
-
-    document.getElementById("debug-win-4096")?.addEventListener("click", () => {
-      this["debugTriggerWin"](4096);
-    });
-
-    document
-      .getElementById("debug-fill-board")
-      ?.addEventListener("click", () => {
-        this["debugFillBoard"]();
-      });
-
-    document.getElementById("debug-add-2048")?.addEventListener("click", () => {
-      this["debugAdd2048Tile"]();
-    });
-
-    console.log("🐛 Debug panel loaded - Development mode only");
-  }
-}
-
 describe("DebugManager", () => {
-  let debugManager: TestDebugManager;
+  let debugManager: DebugManager;
   let mockGame: MockGame2048;
 
   beforeEach(() => {
@@ -124,10 +59,15 @@ describe("DebugManager", () => {
 
     // Setup mock game
     mockGame = new MockGame2048();
-    debugManager = new TestDebugManager(mockGame);
+    debugManager = new DebugManager(mockGame);
 
     // Mock console.log to avoid noise in tests
     vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   describe("Constructor", () => {
@@ -139,14 +79,14 @@ describe("DebugManager", () => {
 
   describe("setupDebugControls", () => {
     it("should not create debug panel in production", () => {
-      debugManager.setProdMode(true);
+      vi.stubEnv("PROD", true);
       debugManager.setupDebugControls();
 
       expect(document.getElementById("debug-panel")).toBeNull();
     });
 
     it("should create debug panel in development", () => {
-      debugManager.setProdMode(false);
+      vi.stubEnv("PROD", false);
       debugManager.setupDebugControls();
 
       const debugPanel = document.getElementById("debug-panel");

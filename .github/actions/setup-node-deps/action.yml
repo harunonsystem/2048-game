@@ -1,38 +1,35 @@
 name: "Setup Node.js and Dependencies"
-description: "Setup Node.js environment and install pnpm dependencies with caching"
-
-inputs:
-  node-version:
-    description: "Node.js version to use (optional, will use .node-version file by default)"
-    required: false
-    default: ""
+description: "Install tools from mise.toml and pnpm dependencies with caching"
 
 outputs:
   cache-hit:
-    description: "Whether pnpm cache was hit"
-    value: ${{ steps.cache-deps.outputs.cache-hit }}
+    description: "Whether pnpm store cache was hit"
+    value: ${{ steps.pnpm-cache.outputs.cache-hit }}
 
 runs:
   using: "composite"
   steps:
-    - name: Setup Node.js
-      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+    - name: Setup mise (node, pnpm, arbitre)
+      uses: jdx/mise-action@v5.6.1
       with:
-        node-version-file: ".node-version"
+        cache: true
 
-    - name: Setup pnpm
-      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - name: Resolve pnpm store path
+      id: pnpm-store
+      shell: bash
+      run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
 
     - name: Cache pnpm store
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: pnpm-cache
+      uses: actions/cache@v6.1.0
       with:
-        path: ~/.pnpm-store
-        key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+        path: ${{ steps.pnpm-store.outputs.path }}
+        key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
         restore-keys: |
-          pnpm-store-${{ runner.os }}-
+          pnpm-${{ runner.os }}-
 
     - name: Cache build artifacts
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: actions/cache@v6.1.0
       with:
         path: |
           dist

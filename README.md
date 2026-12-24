@@ -71,7 +71,7 @@ pnpm preview         # Preview production build
 - **Vite**: Fast build tool and development server
 - **HTML5**: Semantic markup structure
 - **CSS3**: Grid Layout, Flexbox, and CSS animations
-- **Cloudflare Worker**: Static asset serving with an `index.html` fallback
+- **Cloudflare Workers Static Assets**: Assets-only static hosting with SPA `index.html` fallback
 - **Local Storage**: Persistent score and settings storage
 
 ## 🧪 Testing

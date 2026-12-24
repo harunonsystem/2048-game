@@ -2,8 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "local>harunonsystem/.github:renovate-config.jsonc",
-    "local>harunonsystem/.github:renovate-npm-lockfile.jsonc",
-    "helpers:pinGitHubActionDigestsToSemver"
+    "local>harunonsystem/.github:renovate-npm-lockfile.jsonc"
   ],
   "rangeStrategy": "bump",
   "minimumReleaseAge": "3 days",
@@ -27,6 +26,7 @@
       "matchManagers": [
         "github-actions"
       ],
+      "pinDigests": false,
       "minimumReleaseAge": "7 days",
       "schedule": [
         "before 4am on Monday"
