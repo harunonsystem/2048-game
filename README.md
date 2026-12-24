@@ -97,10 +97,9 @@ pnpm typecheck       # TypeScript type checking
 
 ## 🚀 Deployment
 
-The repository is configured for deployment to Cloudflare Workers via the `cf`
-CLI (`cloudflare.config.ts` / `wrangler.config.ts`). Run `mise run deploy:check`
-to dry-run the build and deploy config, or `mise run deploy:production` to
-deploy production.
+Production (`main`) and pull request preview deployments are handled
+automatically by Cloudflare Workers Builds using `wrangler.jsonc`. For local
+Workers preview, build with `pnpm build` and run `pnpm exec wrangler dev`.
 
 ## 🎪 Future Enhancements
 

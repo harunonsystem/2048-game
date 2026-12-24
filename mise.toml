@@ -3,9 +3,6 @@ node = "26.15.1"
 pnpm = "12.30.1"
 "github:jdx/arbitre" = "v3.1.0"
 
-[env]
-_.path = ["{{config_root}}/node_modules/.bin"]
-
 [tasks."lint:actions"]
 description = "GitHub Actions の静的検査（arbitre）"
 run = "arbitre"
@@ -13,38 +10,3 @@ run = "arbitre"
 [tasks."actions:verify"]
 description = "GitHub Actions lockfile のローカル整合検証（gh actions-lock --verify-local）"
 run = "gh actions-lock --verify-local"
-
-# Build the app. Never needs Cloudflare credentials.
-[tasks.build]
-run = "pnpm build"
-
-# Bundle the app into Cloudflare Build Output. Never needs Cloudflare credentials;
-# they are stripped explicitly so build-time scripts cannot read them.
-[tasks."cf:build"]
-hide = true
-run = "env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID wrangler build --experimental-new-config --experimental-cf-build-output"
-
-# Deploy the prebuilt production Build Output. This is the only task that needs
-# CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID.
-[tasks."cf:deploy"]
-hide = true
-run = "cf deploy --prebuilt"
-
-[tasks."deploy:production"]
-depends = ["build"]
-run = [
-  "mise run cf:build",
-  "mise run cf:deploy",
-]
-
-[tasks."deploy:preview"]
-depends = ["build"]
-run = "cf previews deploy ./dist --preview-name ${PREVIEW_NAME:-preview}"
-
-# Dry-run both deploy paths without contacting Cloudflare.
-[tasks."deploy:check"]
-depends = ["build"]
-run = [
-  "mise run cf:build && mise run cf:deploy --dry-run",
-  "cf previews deploy ./dist --preview-name preview --dry-run",
-]
