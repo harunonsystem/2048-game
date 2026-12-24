@@ -43,7 +43,7 @@ class MockGame2048 implements DebugGame {
     }
   }
 
-  public async checkGameState(): Promise<void> {
+  public checkGameState(): void {
     // Mock game state checking
     console.log("Game state checked");
   }

@@ -76,7 +76,7 @@ export interface DebugGame {
   createTileObject(value: number, row: number, col: number): TileData;
   removeTile(tile: TileData): void;
   updateScore(): void;
-  checkGameState(): Promise<void>;
+  checkGameState(): void;
 }
 
 export interface TouchData {

@@ -401,19 +401,19 @@ class Game2048 implements DebugGame {
     this.bestScoreElement.textContent = this.bestScore.toString();
   }
 
-  public async checkGameState(): Promise<void> {
+  public checkGameState(): void {
     this.updateScore();
 
     if (!this.gameWon) {
-      await this.checkAchievements();
+      this.checkAchievements();
     }
 
     if (isGameOver(this.board)) {
-      await this.handleGameOver();
+      this.handleGameOver();
     }
   }
 
-  private async checkAchievements(): Promise<void> {
+  private checkAchievements(): void {
     for (let row = 0; row < 4; row++) {
       for (let col = 0; col < 4; col++) {
         const tile = this.board[row][col];
@@ -437,7 +437,7 @@ class Game2048 implements DebugGame {
                 if (currentIndex < this.achievementLevels.length - 1) {
                   this.currentTargetLevel = this.achievementLevels[currentIndex + 1];
                 }
-                await this.showAchievement(level);
+                this.showAchievement(level);
                 return;
               }
             }
@@ -447,7 +447,7 @@ class Game2048 implements DebugGame {
     }
   }
 
-  private async showAchievement(level: GameMode): Promise<void> {
+  private showAchievement(level: GameMode): void {
     if (!this.translations) return;
 
     const t = this.translations[this.currentLanguage];
@@ -469,7 +469,7 @@ class Game2048 implements DebugGame {
     );
   }
 
-  private async handleGameOver(): Promise<void> {
+  private handleGameOver(): void {
     this.gameOver = true;
     trackEvent("game_over", {
       mode: this.currentTargetLevel,
