@@ -1,4 +1,5 @@
 import { Page, Locator, expect } from '@playwright/test';
+import { TestHelpers } from '../utils/test-helpers';
 
 export class Game2048Page {
   readonly page: Page;
@@ -75,21 +76,23 @@ export class Game2048Page {
 
   async goto() {
     await this.page.goto('/');
-    await this.page.waitForLoadState('networkidle');
     await this.waitForGameLoad();
   }
 
   private async hideDebugPanel() {
     await this.page.evaluate(() => {
-      const debugPanel = document.getElementById('debug-panel');
-      if (debugPanel) {
-        debugPanel.style.display = 'none';
+      if (!document.getElementById('e2e-hide-debug-panel')) {
+        const style = document.createElement('style');
+        style.id = 'e2e-hide-debug-panel';
+        style.textContent = '#debug-panel { display: none !important; }';
+        document.head.appendChild(style);
       }
     });
   }
 
   async waitForGameLoad() {
-    await this.tiles.first().waitFor({ timeout: 5000 });
+    await expect(this.tiles).toHaveCount(2);
+    await expect(this.tiles.first()).toBeVisible();
   }
 
   async restart() {
@@ -106,7 +109,7 @@ export class Game2048Page {
       down: 'ArrowDown'
     };
     await this.page.keyboard.press(keyMap[direction]);
-    await this.page.waitForTimeout(300); // Wait for animation
+    await TestHelpers.waitForAnimations(this.page);
   }
 
   async moveWASD(direction: 'w' | 'a' | 's' | 'd') {
@@ -117,7 +120,7 @@ export class Game2048Page {
       d: 'KeyD'
     };
     await this.page.keyboard.press(keyMap[direction]);
-    await this.page.waitForTimeout(300);
+    await TestHelpers.waitForAnimations(this.page);
   }
 
   async rapidMoves(count: number) {
@@ -125,8 +128,8 @@ export class Game2048Page {
     for (let i = 0; i < count; i++) {
       const move = moves[i % moves.length];
       await this.page.keyboard.press(move);
-      await this.page.waitForTimeout(100);
     }
+    await TestHelpers.waitForAnimations(this.page);
   }
 
   async performMoveSequence(moves: Array<'left' | 'right' | 'up' | 'down'>) {
@@ -157,13 +160,16 @@ export class Game2048Page {
   async selectMode(mode: string) {
     await this.hideDebugPanel();
     await this.page.locator(`[data-target="${mode}"]`).click();
-    await this.page.waitForTimeout(500);
+    await this.expectModeActive(mode);
+    await this.waitForGameLoad();
   }
 
   async toggleLanguage() {
     await this.hideDebugPanel();
-    await this.langToggle.click({ force: true });
-    await this.page.waitForTimeout(500);
+    const previousFlag = (await this.flagIcon.textContent())?.trim();
+    await this.langToggle.click();
+    const expectedFlag = previousFlag === '🇺🇸' ? '🇯🇵' : '🇺🇸';
+    await expect(this.flagIcon).toHaveText(expectedFlag);
   }
 
   private async performSwipe(direction: 'left' | 'right' | 'up' | 'down') {
@@ -176,7 +182,7 @@ export class Game2048Page {
     await this.page.mouse.down();
     await this.page.mouse.move(endX, endY);
     await this.page.mouse.up();
-    await this.page.waitForTimeout(300);
+    await TestHelpers.waitForAnimations(this.page);
   }
 
   private getSwipeCoordinates(box: { x: number; y: number; width: number; height: number }, direction: string) {

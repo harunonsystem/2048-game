@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 
 export class TestHelpers {
   static async simulateFocusLoss(page: Page) {
@@ -24,9 +24,9 @@ export class TestHelpers {
     
     for (let i = 0; i < maxAttempts; i++) {
       await page.keyboard.press('ArrowLeft');
-      await page.waitForTimeout(200);
+      await TestHelpers.waitForAnimations(page);
       await page.keyboard.press('ArrowUp');
-      await page.waitForTimeout(200);
+      await TestHelpers.waitForAnimations(page);
       
       const currentScore = parseInt(await page.locator('#score').textContent() || '0');
       if (currentScore > initialScore) {
@@ -42,12 +42,31 @@ export class TestHelpers {
     for (let i = 0; i < count; i++) {
       const randomMove = moves[Math.floor(Math.random() * moves.length)];
       await page.keyboard.press(randomMove);
-      await page.waitForTimeout(100);
+      await TestHelpers.waitForAnimations(page);
     }
   }
 
-  static async waitForAnimations(page: Page, duration = 500) {
-    await page.waitForTimeout(duration);
+  static async waitForAnimations(page: Page): Promise<void> {
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const tiles = Array.from(document.querySelectorAll('#tile-container .tile'));
+            return tiles.every((tile) =>
+              tile.getAnimations().every((animation) => {
+                const timing = animation.effect?.getComputedTiming();
+                const iterations = timing?.iterations ?? 1;
+                return (
+                  !Number.isFinite(iterations) ||
+                  animation.playState === 'finished' ||
+                  animation.playState === 'idle'
+                );
+              }),
+            );
+          }),
+        { intervals: [50, 100] },
+      )
+      .toBe(true);
   }
 
   static getTestDataAttribute(key: string): string {

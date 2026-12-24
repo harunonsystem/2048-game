@@ -29,6 +29,7 @@ dist-ssr
 
 # Cloudflare
 .wrangler/
+.cloudflare/
 
 .env
 .playwright-mcp/

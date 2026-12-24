@@ -11,7 +11,6 @@ test.describe('2048 Game - Advanced Gameplay', () => {
 
   test('should handle rapid key presses gracefully', async ({ gamePage }) => {
     await gamePage.rapidMoves(20);
-    await TestHelpers.waitForAnimations(gamePage.page, 1000);
     await gamePage.validateGameState();
   });
 
@@ -29,17 +28,15 @@ test.describe('2048 Game - Advanced Gameplay', () => {
     }
     
     await gamePage.page.reload();
-    await gamePage.page.waitForLoadState('networkidle');
+    await gamePage.waitForGameLoad();
     
-    const persistedBestScore = await gamePage.getBestScore();
-    expect(persistedBestScore).toBe(currentBestScore);
+    await expect(gamePage.bestScore).toHaveText(currentBestScore.toString());
   });
 
   test('should handle browser focus/blur correctly', async ({ gamePage }) => {
     await gamePage.performMoveSequence(['left', 'up']);
     
     await TestHelpers.simulateFocusLoss(gamePage.page);
-    await TestHelpers.waitForAnimations(gamePage.page);
     await TestHelpers.simulateFocusGain(gamePage.page);
     
     const initialTileCount = await gamePage.getTileCount();

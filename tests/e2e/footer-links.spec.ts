@@ -58,7 +58,7 @@ test.describe('2048 Game - Footer Links', () => {
     await expect(dividers.last()).toHaveText('|');
   });
 
-  test('should change color on hover', async ({ gamePage, page }) => {
+  test('should change color on hover', async ({ gamePage }) => {
     // Test hover states by checking computed styles
     const contactLinkColor = await gamePage.contactLink.evaluate((el) => {
       return getComputedStyle(el).color;
@@ -67,15 +67,8 @@ test.describe('2048 Game - Footer Links', () => {
     // Hover over contact link
     await gamePage.contactLink.hover();
     
-    // Wait a bit for transition
-    await page.waitForTimeout(100);
-    
-    const hoveredColor = await gamePage.contactLink.evaluate((el) => {
-      return getComputedStyle(el).color;
-    });
-    
     // Colors should be different (initial gray vs hover blue)
-    expect(contactLinkColor).not.toBe(hoveredColor);
+    await expect(gamePage.contactLink).not.toHaveCSS('color', contactLinkColor);
   });
 
   test('footer should be positioned at bottom of page', async ({ page, gamePage }) => {

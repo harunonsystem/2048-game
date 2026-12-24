@@ -47,6 +47,13 @@ runs:
       shell: bash
       run: pnpm build
 
+    - name: Validate Cloudflare deploy config
+      if: inputs.skip-tests != 'true'
+      shell: bash
+      env:
+        CF_SEND_TELEMETRY: "false"
+      run: mise run deploy:check
+
     - name: Cache Playwright browsers
       if: inputs.run-e2e == 'true'
       uses: actions/cache@v6.1.0
