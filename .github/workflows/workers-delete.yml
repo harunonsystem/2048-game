@@ -7,20 +7,23 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
   pr-cleanup:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: >-
       github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
       (!startsWith(github.event.pull_request.head.ref, 'renovate/') || contains(github.event.pull_request.labels.*.name, 'preview'))
+    concurrency:
+      group: preview-worker-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js and Dependencies
+        uses: $/.github/actions/setup-node-deps
 
       - name: Load secrets
         id: load-secrets
@@ -30,32 +33,22 @@ jobs:
 
       - name: Delete PR Preview
         run: |
-          if output="$(npx --yes wrangler@4.168.0 preview delete --name "pr-${{ github.event.pull_request.number }}" --skip-confirmation 2>&1)"; then
+          set -euo pipefail
+          if output="$(pnpm exec cf previews delete "pr-${PR_NUMBER}" --worker 2048-game --force 2>&1)"; then
             printf '%s\n' "$output"
-          elif grep -q 'code: 10025' <<< "$output"; then
-            printf '%s\n' "$output"
-            echo "Preview not found; skipping"
           else
-            printf '%s\n' "$output"
-            exit 1
+            last_line="$(printf '%s\n' "$output" | awk 'NF { line = $0 } END { print line }')"
+            if jq -e '.error.kind == "api" and .error.status == 404 and any(.error.errors[]?; .code == 10025)' <<< "$last_line" >/dev/null 2>&1 \
+              || (grep -qF '[10025]' <<< "$output" && grep -qF '404 Not Found' <<< "$output"); then
+              printf '%s\n' "$output"
+              echo "Preview not found; skipping"
+            else
+              printf '%s\n' "$output" >&2
+              exit 1
+            fi
           fi
         env:
+          CF_SEND_TELEMETRY: "false"
           CLOUDFLARE_API_TOKEN: ${{ steps.load-secrets.outputs.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.load-secrets.outputs.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Delete legacy PR Worker
-        if: ${{ !cancelled() }}
-        run: |
-          status="$(curl -sS -o "$RUNNER_TEMP/delete-response.json" -w '%{http_code}' \
-            -X DELETE "https://api.cloudflare.com/client/v4/accounts/${{ steps.load-secrets.outputs.CLOUDFLARE_ACCOUNT_ID }}/workers/scripts/2048-game-pr-${{ github.event.pull_request.number }}" \
-            -H "Authorization: Bearer ${{ steps.load-secrets.outputs.CLOUDFLARE_API_TOKEN }}")"
-          case "$status" in
-            2* | 404)
-              echo "legacy worker delete status: $status"
-              ;;
-            *)
-              cat "$RUNNER_TEMP/delete-response.json"
-              echo "Failed to delete legacy PR worker (HTTP $status)"
-              exit 1
-              ;;
-          esac
+          PR_NUMBER: ${{ github.event.pull_request.number }}
