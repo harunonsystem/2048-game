@@ -22,7 +22,6 @@ test.describe('2048 Game - Game Modes', () => {
     await gamePage.selectMode('8192');
     
     await gamePage.page.reload();
-    await gamePage.page.waitForLoadState('networkidle');
     await gamePage.waitForGameLoad();
     
     await gamePage.expectModeActive('8192');

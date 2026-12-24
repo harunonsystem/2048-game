@@ -17,7 +17,7 @@ test.describe('2048 Game - Language Switching', () => {
     await gamePage.expectLanguage('en');
     
     await gamePage.page.reload();
-    await gamePage.page.waitForLoadState('networkidle');
+    await gamePage.waitForGameLoad();
     await gamePage.expectLanguage('en');
   });
 
