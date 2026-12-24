@@ -581,8 +581,8 @@ class Game2048 implements DebugGame {
     try {
       await navigator.clipboard.writeText(text);
       this.showCopyFeedback();
-    } catch {
-      this.fallbackCopyText(text);
+    } catch (error) {
+      console.warn("Failed to copy result to clipboard:", error);
     }
     trackEvent("copy_result_click", {
       mode: this.currentTargetLevel,
@@ -602,19 +602,6 @@ class Game2048 implements DebugGame {
       this.copyResultButton.textContent = originalText;
       this.copyResultButton.style.background = "";
     }, 2000);
-  }
-
-  private fallbackCopyText(text: string): void {
-    const textArea = document.createElement("textarea");
-    textArea.value = text;
-    document.body.appendChild(textArea);
-    textArea.select();
-    try {
-      document.execCommand("copy");
-    } catch (error) {
-      console.warn("Copy fallback failed:", error);
-    }
-    document.body.removeChild(textArea);
   }
 
   // Game management
