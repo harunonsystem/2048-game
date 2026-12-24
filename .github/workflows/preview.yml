@@ -32,22 +32,22 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           ref: refs/pull/${{ inputs.pull_request_number || github.event.pull_request.number }}/merge
 
       - name: Setup Node.js and Dependencies
-        uses: ./.github/actions/setup-node-deps
+        uses: $/.github/actions/setup-node-deps
 
       - name: Test and Build
-        uses: ./.github/actions/test-and-build
+        uses: $/.github/actions/test-and-build
         with:
           run-e2e: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'e2e') }}
 
       - name: Load development secrets
         if: env.DEPLOY_PREVIEW == 'true'
         id: load-secrets
-        uses: ./.github/actions/load-1password-secrets
+        uses: $/.github/actions/load-1password-secrets
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
 

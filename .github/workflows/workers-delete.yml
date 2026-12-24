@@ -20,11 +20,11 @@ jobs:
       (!startsWith(github.event.pull_request.head.ref, 'renovate/') || contains(github.event.pull_request.labels.*.name, 'preview'))
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
 
       - name: Load secrets
         id: load-secrets
-        uses: ./.github/actions/load-1password-secrets
+        uses: $/.github/actions/load-1password-secrets
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
 
