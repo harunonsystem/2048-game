@@ -1,0 +1,12 @@
+[tools]
+node = "26.14.0"
+pnpm = "12.23.0"
+"github:jdx/arbitre" = "v3.0.0"
+
+[tasks."lint:actions"]
+description = "GitHub Actions の静的検査（arbitre）"
+run = "arbitre"
+
+[tasks."actions:verify"]
+description = "GitHub Actions lockfile のローカル整合検証（gh actions-lock --verify-local）"
+run = "gh actions-lock --verify-local"

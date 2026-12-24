@@ -1,0 +1,15 @@
+# GitHub Actions の既存運用ルールを静的に強制する。
+# shellcheck / pyflakes は CI・ローカルで未導入のため環境差を避けて arbitre 側で無効化する。
+# 追加 policy を一括導入せず、従来の失敗条件を明示する。
+profile: correctness
+rules:
+  shellcheck: off
+  pyflakes: off
+  unpinned-uses: error
+  missing-permissions: error
+  local-action-checkout: error
+  unsound-ternary: error
+  missing-timeout: error
+  timeout-too-long: {level: error, max: 60}
+  ref-version-mismatch: error
+  missing-version-comment: error
