@@ -3,7 +3,6 @@ main = "src/worker.js"
 
 # Default production environment
 compatibility_date = "2024-12-28"
-compatibility_flags = ["nodejs_compat"]
 preview_urls = true
 
 [assets]
@@ -11,12 +10,10 @@ directory = "dist"
 binding = "ASSETS"
 
 [vars]
-NODE_VERSION = "24"
 ENVIRONMENT = "production"
 
 # Preview settings used by `wrangler preview`
 [previews.vars]
-NODE_VERSION = "24"
 ENVIRONMENT = "preview"
 
 # Production environment
@@ -24,7 +21,6 @@ ENVIRONMENT = "preview"
 name = "2048-game"
 
 [env.production.vars]
-NODE_VERSION = "24"
 ENVIRONMENT = "production"
 
 [[env.production.routes]]
