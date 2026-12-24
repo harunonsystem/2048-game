@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "2048-game",
+
+  // Default production environment
+  "compatibility_date": "2026-12-01",
+  "preview_urls": true,
+
+  "assets": {
+    "directory": "dist",
+    "not_found_handling": "single-page-application"
+  },
+
+  "vars": {
+    "ENVIRONMENT": "production"
+  },
+
+  // Preview settings used by `wrangler preview`
+  "previews": {
+    "vars": {
+      "ENVIRONMENT": "preview"
+    }
+  },
+
+  // Production environment
+  "env": {
+    "production": {
+      "name": "2048-game",
+      "vars": {
+        "ENVIRONMENT": "production"
+      },
+      "routes": [
+        {
+          "pattern": "2048.harunon.club/*",
+          "zone_name": "harunon.club"
+        }
+      ]
+    }
+  }
+}

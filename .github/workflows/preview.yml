@@ -56,7 +56,7 @@ jobs:
         id: preview
         run: |
           set -o pipefail
-          worker_name="$(python3 -c 'import tomllib; print(tomllib.load(open("wrangler.toml", "rb"))["name"])')"
+          worker_name="$(python3 -c 'import json, re; s = open("wrangler.jsonc", encoding="utf-8").read(); s = re.sub(r"\"(?:\\.|[^\"\\])*\"|//[^\n]*|/\*[\s\S]*?\*/", lambda m: m.group(0) if m.group(0).startswith("\"") else "", s); s = re.sub(r"\"(?:\\.|[^\"\\])*\"|,(\s*[}\]])", lambda m: m.group(0) if m.group(0).startswith("\"") else m.group(1), s); print(json.loads(s)["name"])')"
           worker_file="$RUNNER_TEMP/worker.json"
           curl -fsS -o "$worker_file" \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
