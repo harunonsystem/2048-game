@@ -75,7 +75,7 @@ jobs:
           fi
 
           output_file="$RUNNER_TEMP/wrangler-output.ndjson"
-          WRANGLER_OUTPUT_FILE_PATH="$output_file" npx wrangler preview --name "pr-${PR_NUMBER}" --json
+          WRANGLER_OUTPUT_FILE_PATH="$output_file" pnpm exec wrangler preview --name "pr-${PR_NUMBER}" --json
           preview_url="$(jq -r 'select(.type == "preview") | (.preview_urls[0] // .deployment_urls[0]) | select(type == "string" and length > 0)' "$output_file" | tail -n 1)"
           preview_slug="$(jq -r 'select(.type == "preview") | .preview_slug | select(type == "string" and length > 0)' "$output_file" | tail -n 1)"
           if [ -z "$preview_url" ]; then
