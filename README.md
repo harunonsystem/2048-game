@@ -101,6 +101,13 @@ Production (`main`) and pull request preview deployments are handled
 automatically by Cloudflare Workers Builds using `wrangler.jsonc`. For local
 Workers preview, build with `pnpm build` and run `pnpm exec wrangler dev`.
 
+Preview builds also act as the pull request validation gate: when Workers
+Builds builds a non-`main` branch, the build runs `pnpm typecheck` and
+`pnpm test:run` in addition to `vite build` (see `vite.config.ts`). Production
+builds skip these checks. If `WORKERS_CI=1` is set without
+`WORKERS_CI_BRANCH`, the build fails closed instead of silently degrading to
+a build-only check. Playwright E2E tests are not part of this gate.
+
 ## 🎪 Future Enhancements
 
 - Sound effects and music
